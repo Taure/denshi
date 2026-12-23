@@ -78,15 +78,11 @@ disconnected(state_timeout, connect, Data) ->
                     }};
                 {error, Reason} ->
                     ?LOG_ERROR(#{event => gateway_connect_failed, reason => Reason}),
-                    N = Data1#data.reconnect_attempts,
-                    {keep_state, Data1#data{reconnect_attempts = N + 1}, [
-                        {state_timeout, 0, connect}
-                    ]}
+                    retry(Data1)
             end;
         {error, Reason} ->
             ?LOG_ERROR(#{event => gateway_url_resolve_failed, reason => Reason}),
-            N = Data#data.reconnect_attempts,
-            {keep_state, Data#data{reconnect_attempts = N + 1}, [{state_timeout, 0, connect}]}
+            retry(Data)
     end;
 disconnected({call, From}, get_session, _Data) ->
     {keep_state_and_data, [{reply, From, {error, not_connected}}]};
@@ -354,6 +350,9 @@ handle_common_info(_Msg, _StateName, _Data) ->
     keep_state_and_data.
 
 %% Internal: connection helpers
+
+retry(#data{reconnect_attempts = N} = Data) ->
+    {repeat_state, Data#data{reconnect_attempts = N + 1}}.
 
 resolve_gateway_url(#data{gateway_url = undefined, session = Session} = Data) ->
     case denshi_rest:get_gateway_bot(Session#denshi_session.token) of
