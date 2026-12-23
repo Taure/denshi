@@ -172,8 +172,7 @@ connected(
     Event = denshi_event:parse(denshi_codec:decode(Frame)),
     case Event#denshi_event.op of
         10 ->
-            #{~"heartbeat_interval" := Interval} = Event#denshi_event.data,
-            denshi_heartbeat:start_beating(self(), Interval),
+            denshi_heartbeat:start_beating(self(), heartbeat_interval(Event#denshi_event.data)),
             Session = Data#data.session,
             case Session#denshi_session.session_id of
                 undefined ->
@@ -380,7 +379,7 @@ open_websocket(Url) ->
         ?GATEWAY_ENCODING
     ]),
     case
-        gun:open(binary_to_list(Host), Port, #{
+        gun:open(hostname(Host), Port, #{
             protocols => [http],
             transport => tls,
             tls_opts => [
@@ -404,6 +403,14 @@ open_websocket(Url) ->
         {error, Reason} ->
             {error, Reason}
     end.
+
+-spec hostname(unicode:chardata()) -> string().
+hostname(Host) when is_binary(Host) ->
+    binary_to_list(Host).
+
+-spec heartbeat_interval(term()) -> non_neg_integer().
+heartbeat_interval(#{~"heartbeat_interval" := Interval}) when is_integer(Interval), Interval >= 0 ->
+    Interval.
 
 close_connection(#data{gun_pid = undefined}) ->
     ok;

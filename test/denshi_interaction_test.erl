@@ -18,7 +18,7 @@ parse_test() ->
     ?assertEqual(~"12345", I#denshi_interaction.id),
     ?assertEqual(~"app1", I#denshi_interaction.application_id),
     ?assertEqual(2, I#denshi_interaction.type),
-    ?assertEqual(~"test", maps:get(~"name", I#denshi_interaction.data)),
+    ?assertMatch(#denshi_interaction{data = #{~"name" := ~"test"}}, I),
     ?assertEqual(~"guild1", I#denshi_interaction.guild_id),
     ?assertEqual(~"chan1", I#denshi_interaction.channel_id),
     ?assertEqual(~"interaction_token", I#denshi_interaction.token).
