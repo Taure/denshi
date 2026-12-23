@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci:
-    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.5.1
+    uses: Taure/erlang-ci/.github/workflows/ci.yml@v2.12.1
     permissions:
       contents: write
       pull-requests: write
@@ -19,4 +19,7 @@ jobs:
       enable-dependency-submission: false
       enable-summary: true
       enable-coverage: true
+      enable-elp-lint: true
+      enable-elp-eqwalize: true
+      elp-eqwalize-scope: 'all'
     secrets: inherit

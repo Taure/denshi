@@ -4,13 +4,17 @@
 
 -include("denshi.hrl").
 
--spec encode(term()) -> binary().
+-spec encode(json:encode_value()) -> binary().
 encode(Term) ->
     iolist_to_binary(json:encode(Term)).
 
+-doc "Decode a JSON object. Raises `{badjson, not_an_object}` for any other JSON value.".
 -spec decode(binary()) -> map().
 decode(Bin) ->
-    json:decode(Bin).
+    case json:decode(Bin) of
+        #{} = Object -> Object;
+        _ -> error({badjson, not_an_object})
+    end.
 
 -doc """
 Decode a JSON array of objects.
@@ -34,11 +38,12 @@ objects([Item | Rest], Acc) when is_map(Item) ->
 objects(_Items, _Acc) ->
     {error, not_a_list_of_objects}.
 
--spec gateway_frame(non_neg_integer(), term()) -> binary().
+-spec gateway_frame(non_neg_integer(), json:encode_value()) -> binary().
 gateway_frame(Op, Data) ->
     encode(#{~"op" => Op, ~"d" => Data}).
 
--spec gateway_frame(non_neg_integer(), term(), non_neg_integer() | undefined) -> binary().
+-spec gateway_frame(non_neg_integer(), json:encode_value(), non_neg_integer() | undefined) ->
+    binary().
 gateway_frame(Op, Data, undefined) ->
     gateway_frame(Op, Data);
 gateway_frame(Op, Data, Sequence) ->

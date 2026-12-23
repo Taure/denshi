@@ -6,7 +6,7 @@
 
 -include("denshi.hrl").
 
--spec start(map()) -> {ok, pid()} | {error, term()}.
+-spec start(map()) -> supervisor:startlink_ret().
 start(#{token := _} = Config) ->
     {ok, _} = application:ensure_all_started(gun),
     denshi_sup:start_link(Config).

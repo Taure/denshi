@@ -50,3 +50,6 @@ decode_list_rejects_non_maps_test() ->
 
 decode_list_raises_on_malformed_json_test() ->
     ?assertError(_, denshi_codec:decode_list(~"{not json")).
+
+decode_rejects_non_object_test() ->
+    ?assertError({badjson, not_an_object}, denshi_codec:decode(~"[1,2]")).
