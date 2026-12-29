@@ -1,9 +1,17 @@
 -module(denshi_codec).
 
+-moduledoc """
+JSON encoding and Discord gateway frame builders.
+
+Wraps OTP's `json` module and makes the Discord API expectations explicit:
+objects decode to maps, and message-history arrays must contain only objects.
+""".
+
 -export([encode/1, decode/1, decode_list/1, gateway_frame/2, gateway_frame/3]).
 
 -include("denshi.hrl").
 
+-doc "Encode a term as a JSON binary.".
 -spec encode(json:encode_value()) -> binary().
 encode(Term) ->
     iolist_to_binary(json:encode(Term)).
@@ -38,10 +46,15 @@ objects([Item | Rest], Acc) when is_map(Item) ->
 objects(_Items, _Acc) ->
     {error, not_a_list_of_objects}.
 
+-doc "Build a JSON gateway payload with opcode `Op` and data `Data`.".
 -spec gateway_frame(non_neg_integer(), json:encode_value()) -> binary().
 gateway_frame(Op, Data) ->
     encode(#{~"op" => Op, ~"d" => Data}).
 
+-doc """
+Build a JSON gateway payload with opcode `Op`, data `Data` and sequence number
+`Sequence`. Passing `undefined` omits the sequence field.
+""".
 -spec gateway_frame(non_neg_integer(), json:encode_value(), non_neg_integer() | undefined) ->
     binary().
 gateway_frame(Op, Data, undefined) ->

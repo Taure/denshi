@@ -1,5 +1,13 @@
 -module(denshi_http).
 
+-moduledoc """
+Minimal HTTP/2 JSON client for the Discord REST API.
+
+Each request opens a short-lived TLS connection to `discord.com`, authenticates
+with the bot token in `Token`, and waits for the response and full body within
+the timeout. Transport failures return `{error, Reason}` instead of raising.
+""".
+
 -export([request/5, request/6]).
 
 -define(BASE_URL, "https://discord.com/api/v10").
@@ -9,10 +17,17 @@
 -type headers() :: [{binary(), binary()}].
 -type response() :: {ok, pos_integer(), headers(), binary()} | {error, term()}.
 
+-doc """
+Issue a Discord API request on `Path` with a 10 second timeout.
+
+`Body` is `undefined` for bodyless requests. Returns `{ok, Status, Headers, Body}`
+or `{error, Reason}`.
+""".
 -spec request(method(), binary(), headers(), binary() | undefined, binary()) -> response().
 request(Method, Path, Headers, Body, Token) ->
     request(Method, Path, Headers, Body, Token, 10_000).
 
+-doc "Issue a Discord API request on `Path` with an explicit millisecond `Timeout`.".
 -spec request(method(), binary(), headers(), binary() | undefined, binary(), timeout()) ->
     response().
 request(Method, Path, ExtraHeaders, Body, Token, Timeout) ->

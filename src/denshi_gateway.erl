@@ -1,6 +1,20 @@
 -module(denshi_gateway).
 -behaviour(gen_statem).
 
+-moduledoc """
+Discord gateway websocket connection as a `gen_statem`.
+
+Manages the connection lifecycle: resolving the gateway URL, upgrading the
+gun websocket, identifying or resuming the session, and handling the Dispatch,
+Heartbeat, Reconnect, Invalid Session and Hello opcodes. Reconnects back off
+exponentially with jitter, and `get_session/0` exposes the current token and
+session details to the REST helpers.
+
+The states are `disconnected` (waiting to reconnect), `connecting` (websocket
+upgrade in progress), `connected` (awaiting Hello), `identified` (normal
+dispatch traffic) and `resuming` (recovering an existing session).
+""".
+
 -export([start_link/1, get_session/0]).
 -export([init/1, callback_mode/0, terminate/3]).
 -export([disconnected/3, connecting/3, connected/3, identified/3, resuming/3]).
@@ -24,10 +38,20 @@
 
 %% API
 
+-doc """
+Start the gateway state machine, registered locally.
+
+`Config` must contain `token` and `intents`; `gateway_url` is optional and
+skips the initial gateway lookup when present.
+""".
 -spec start_link(map()) -> gen_statem:start_ret().
 start_link(Config) ->
     gen_statem:start_link({local, ?MODULE}, ?MODULE, Config, []).
 
+-doc """
+Return the current gateway session (token, intents, sequence, session id and
+resume URL), or `{error, not_connected}` until the gateway is identified.
+""".
 -spec get_session() -> {ok, #denshi_session{}} | {error, not_connected}.
 get_session() ->
     gen_statem:call(?MODULE, get_session).
@@ -59,6 +83,12 @@ terminate(_Reason, _State, #data{gun_pid = GunPid, gun_ref = GunRef}) ->
 
 %% State: disconnected
 
+-doc """
+Gateway state before a websocket connection is open.
+
+Schedules connection attempts with exponential backoff and jitter and rejects
+session queries with `{error, not_connected}`.
+""".
 disconnected(enter, _OldState, #data{reconnect_attempts = 0} = Data) ->
     {keep_state, Data, [{state_timeout, 0, connect}]};
 disconnected(enter, _OldState, #data{reconnect_attempts = N} = Data) ->
@@ -91,6 +121,12 @@ disconnected(info, _, _Data) ->
 
 %% State: connecting
 
+-doc """
+Gateway state while the websocket upgrade is in progress.
+
+Aborts the attempt after 15 seconds or on a failed upgrade and returns to
+`disconnected` for the next retry.
+""".
 connecting(enter, _OldState, _Data) ->
     {keep_state_and_data, [{state_timeout, 15_000, upgrade_timeout}]};
 connecting(
@@ -158,6 +194,12 @@ connecting(info, _, _Data) ->
 
 %% State: connected (waiting for Hello)
 
+-doc """
+Gateway state after the websocket opens, waiting for the Hello frame.
+
+Hello starts heartbeating and then identifies a fresh session or resumes the
+stored one. Times out back to `disconnected` if Hello never arrives.
+""".
 connected(enter, _OldState, _Data) ->
     {keep_state_and_data, [{state_timeout, 10_000, hello_timeout}]};
 connected(
@@ -197,6 +239,12 @@ connected(info, Msg, Data) ->
 
 %% State: identified (normal operation)
 
+-doc """
+Gateway state for a normal identified session.
+
+Handles dispatch frames, heartbeat requests and zombie notifications from
+`denshi_heartbeat`, and answers `get_session/0`.
+""".
 identified(enter, _OldState, _Data) ->
     keep_state_and_data;
 identified(
@@ -222,6 +270,12 @@ identified(info, Msg, Data) ->
 
 %% State: resuming
 
+-doc """
+Gateway state while resuming a previous session.
+
+Returns to `identified` on RESUMED, or falls back to a fresh identify when the
+session is invalidated or the resume times out.
+""".
 resuming(enter, _OldState, _Data) ->
     {keep_state_and_data, [{state_timeout, 15_000, resume_timeout}]};
 resuming(

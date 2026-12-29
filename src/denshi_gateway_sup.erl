@@ -1,9 +1,16 @@
 -module(denshi_gateway_sup).
 -behaviour(supervisor).
 
+-moduledoc """
+Supervisor for the gateway connection and its heartbeat process.
+
+Uses `rest_for_one` so a gateway crash also restarts the heartbeat bound to it.
+""".
+
 -export([start_link/1]).
 -export([init/1]).
 
+-doc "Start the gateway supervisor registered locally, passing `Config` to `denshi_gateway`.".
 -spec start_link(map()) -> supervisor:startlink_ret().
 start_link(Config) ->
     supervisor:start_link({local, ?MODULE}, ?MODULE, Config).

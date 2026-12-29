@@ -1,6 +1,15 @@
 -module(denshi_dispatcher).
 -behaviour(gen_server).
 
+-moduledoc """
+Routes parsed Discord gateway events to registered consumer modules.
+
+The dispatcher keeps one state value per consumer, seeded by its optional
+`init/0` and replaced with the `{ok, NewState}` returned by each
+`handle_event/3`. Delivery is asynchronous; exceptions in a consumer are logged
+and that consumer keeps its previous state.
+""".
+
 -export([start_link/1, dispatch/2, register_consumer/1]).
 -export([init/1, handle_call/3, handle_cast/2, handle_info/2]).
 
@@ -10,14 +19,20 @@
     consumers = #{} :: #{atom() => [{module(), term()}]}
 }).
 
+-doc "Start the dispatcher registered locally, initialising each consumer in `Consumers`.".
 -spec start_link([module()]) -> gen_server:start_ret().
 start_link(Consumers) ->
     gen_server:start_link({local, ?MODULE}, ?MODULE, Consumers, []).
 
+-doc """
+Deliver `EventName` with `Data` to every consumer subscribed to that event,
+without waiting for the handlers to run.
+""".
 -spec dispatch(atom(), map()) -> ok.
 dispatch(EventName, Data) ->
     gen_server:cast(?MODULE, {dispatch, EventName, Data}).
 
+-doc "Add a consumer at runtime, calling its `init/0` if exported.".
 -spec register_consumer(module()) -> ok.
 register_consumer(Module) ->
     gen_server:call(?MODULE, {register, Module}).

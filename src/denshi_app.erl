@@ -1,4 +1,13 @@
 -module(denshi_app).
+
+-moduledoc """
+OTP application callback for denshi.
+
+Starts the supervision tree from the `denshi` application environment (`token`,
+`intents` and optional `consumers`). With no `token` configured it starts a
+dormant placeholder so the application can load in library mode and be started
+later through `denshi:start/1`.
+""".
 -behaviour(application).
 
 -export([start/2, stop/1]).
