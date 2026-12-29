@@ -1,10 +1,23 @@
 -module(denshi_event).
 
+-moduledoc """
+Parsing and naming of Discord gateway payloads.
+
+Discord sends event names as upper-case binaries while consumers subscribe with
+snake-case atoms. This module maps between the two and turns raw gateway payload
+maps into `#denshi_event{}` records for the gateway and dispatcher.
+""".
+
 -export([name/1, parse/1]).
 
 -include("denshi.hrl").
 -include_lib("kernel/include/logger.hrl").
 
+-doc """
+Map a Discord gateway event name to the atom used by consumers, for example
+`MESSAGE_CREATE` to `message_create`. Unknown names are logged and become
+`unknown`.
+""".
 -spec name(binary()) -> atom().
 name(~"READY") ->
     ready;
@@ -79,6 +92,11 @@ name(Other) when is_binary(Other) ->
             unknown
     end.
 
+-doc """
+Parse a decoded gateway payload into a `#denshi_event{}` record, extracting the
+opcode, event name, data and sequence number. Missing `t` and `s` fields become
+`undefined`.
+""".
 -spec parse(map()) -> #denshi_event{}.
 parse(#{~"op" := Op} = Payload) ->
     #denshi_event{

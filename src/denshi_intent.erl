@@ -1,7 +1,17 @@
 -module(denshi_intent).
 
+-moduledoc """
+Discord gateway intent bitmask helpers.
+
+Maps the intent atoms accepted in denshi configuration (such as `guilds` and
+`message_content`) to their Discord bit positions and combines a list into the
+integer bitmask the gateway expects. `message_content` is privileged and must
+also be enabled in the Discord developer portal.
+""".
+
 -export([value/1, combine/1]).
 
+-doc "Return the bitmask value for a single gateway intent atom.".
 -spec value(atom()) -> non_neg_integer().
 value(guilds) -> 1 bsl 0;
 value(guild_members) -> 1 bsl 1;
@@ -25,6 +35,11 @@ value(auto_moderation_execution) -> 1 bsl 21;
 value(guild_message_polls) -> 1 bsl 24;
 value(direct_message_polls) -> 1 bsl 25.
 
+-doc """
+Combine a list of intent atoms into one bitmask.
+
+An integer is already a bitmask and is returned unchanged.
+""".
 -spec combine([atom()] | non_neg_integer()) -> non_neg_integer().
 combine([]) ->
     0;
